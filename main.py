@@ -3,7 +3,6 @@ import math
 import asyncio
 import subprocess
 import wave
-import random
 import hashlib
 
 from datetime import datetime, timezone
@@ -47,23 +46,20 @@ if SLOT not in ["morning", "afternoon"]:
 # ==========================================
 
 STORIES = {
-
     "morning": [
-
         {
             "title": "When Your Phone Battery Hits 1%",
             "type": "comedy",
             "si": "ෆෝන් එකේ බැටරිය එකට බැස්සා. චාජර් එක හොයන්න ඔහු දිව්වා. ඒත් චාජර් එක තිබුණේ වෙන කාමරයක. අන්තිමේදී ෆෝන් එක ඔහුට කලින් නිදාගත්තා!",
             "en": "His phone battery dropped to one percent. He ran around searching for a charger. But the charger was in another room. In the end, his phone died before he could find it.",
             "captions": [
-                "BATTERY: 1%!",
+                "BATTERY: 1%",
                 "WHERE IS MY CHARGER?",
                 "RUN! RUN! RUN!",
                 "NOT THIS ROOM!",
                 "PHONE: GOODBYE!"
             ]
         },
-
         {
             "title": "The WiFi Suddenly Disappeared",
             "type": "comedy",
@@ -77,7 +73,6 @@ STORIES = {
                 "DATA: ZERO!"
             ]
         },
-
         {
             "title": "When You Wake Up Before Your Alarm",
             "type": "comedy",
@@ -91,7 +86,6 @@ STORIES = {
                 "ALARM: RING RING!"
             ]
         },
-
         {
             "title": "The Last Biscuit Mystery",
             "type": "comedy",
@@ -105,7 +99,6 @@ STORIES = {
                 "IT WAS IN MY HAND!"
             ]
         },
-
         {
             "title": "When The Teacher Says Surprise Test",
             "type": "comedy",
@@ -119,7 +112,6 @@ STORIES = {
                 "WRONG BOOK!"
             ]
         },
-
         {
             "title": "The Five More Minutes Trap",
             "type": "comedy",
@@ -136,7 +128,6 @@ STORIES = {
     ],
 
     "afternoon": [
-
         {
             "title": "The Shadow Behind The Door",
             "type": "horror",
@@ -150,7 +141,6 @@ STORIES = {
                 "IT JUST WAVED..."
             ]
         },
-
         {
             "title": "Someone Called My Name At Night",
             "type": "horror",
@@ -164,7 +154,6 @@ STORIES = {
                 "INSIDE MY ROOM?"
             ]
         },
-
         {
             "title": "The Empty House Was Not Empty",
             "type": "horror",
@@ -178,7 +167,6 @@ STORIES = {
                 "THAT IS MY PHOTO!"
             ]
         },
-
         {
             "title": "Never Follow The Footsteps",
             "type": "horror",
@@ -192,7 +180,6 @@ STORIES = {
                 "NOBODY IS THERE!"
             ]
         },
-
         {
             "title": "The Phone Rang From The Basement",
             "type": "horror",
@@ -206,7 +193,6 @@ STORIES = {
                 "THAT IS MY VOICE!"
             ]
         },
-
         {
             "title": "The Window Opened By Itself",
             "type": "horror",
@@ -289,7 +275,6 @@ def draw_frame(t, story, seed):
     draw = ImageDraw.Draw(img)
 
     for i in range(35):
-
         x = (i * 83) % WIDTH
         y = (i * 137) % 430
 
@@ -513,7 +498,8 @@ def generate_music(story, seed):
 
     print("Generating background music...")
 
-    rng = random.Random(seed)
+    # FIX: Use NumPy random generator
+    rng = np.random.default_rng(seed)
 
     sample_rate = 44100
     total_samples = sample_rate * DURATION
@@ -538,7 +524,9 @@ def generate_music(story, seed):
 
         music *= (
             0.65
-            + 0.35 * np.sin(2 * np.pi * 0.12 * t)
+            + 0.35 * np.sin(
+                2 * np.pi * 0.12 * t
+            )
         )
 
         for second in [2, 4, 6, 8, 11, 14, 17]:
@@ -595,6 +583,7 @@ def generate_music(story, seed):
 
             music[start:end] += boing
 
+    # FIXED: Correct random noise generation
     music += rng.uniform(
         -0.002,
         0.002,
@@ -643,7 +632,6 @@ def combine_audio_video():
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
 
     command = [
-
         ffmpeg,
         "-y",
 
@@ -693,17 +681,9 @@ def upload_to_youtube(story):
 
     print("Connecting to YouTube...")
 
-    client_id = os.environ.get(
-        "YOUTUBE_CLIENT_ID"
-    )
-
-    client_secret = os.environ.get(
-        "YOUTUBE_CLIENT_SECRET"
-    )
-
-    refresh_token = os.environ.get(
-        "YOUTUBE_REFRESH_TOKEN"
-    )
+    client_id = os.environ.get("YOUTUBE_CLIENT_ID")
+    client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET")
+    refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN")
 
     if not all([
         client_id,
@@ -738,12 +718,8 @@ def upload_to_youtube(story):
     )
 
     body = {
-
         "snippet": {
-
-            "title": (
-                f"{story['title']} #Shorts #Stickman"
-            ),
+            "title": f"{story['title']} #Shorts #Stickman",
 
             "description": (
                 f"{story['title']}\n\n"
@@ -764,9 +740,7 @@ def upload_to_youtube(story):
         },
 
         "status": {
-
             "privacyStatus": "private",
-
             "selfDeclaredMadeForKids": False
         }
     }
@@ -794,7 +768,6 @@ def upload_to_youtube(story):
         status, response = request.next_chunk()
 
         if status:
-
             print(
                 "Upload progress:",
                 int(status.progress() * 100),
