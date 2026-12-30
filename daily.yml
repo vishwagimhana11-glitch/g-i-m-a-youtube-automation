@@ -2,10 +2,18 @@ name: GIMA Stickman Automation
 
 on:
   schedule:
-    # 09:00 and 15:00 Sri Lanka time (UTC+5:30)
     - cron: '30 3 * * *'
     - cron: '30 9 * * *'
+
   workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Choose video type'
+        required: true
+        type: choice
+        options:
+          - morning
+          - afternoon
 
 permissions:
   contents: read
@@ -13,6 +21,7 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,12 +36,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate video
+      - name: Generate and upload video
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          STORY_SLOT: ${{ inputs.slot || (github.event.schedule == '30 3 * * *' && 'morning' || 'afternoon') }}
         run: python main.py
 
       - name: Save generated video
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stickman-video-${{ github.run_number }}
+          name: gima-stickman-${{ github.run_number }}
           path: stickman_short.mp4
           retention-days: 7
+          if-no-files-found: ignore
