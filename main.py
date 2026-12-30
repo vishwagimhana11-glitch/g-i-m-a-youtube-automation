@@ -3,8 +3,9 @@ import math
 import asyncio
 import subprocess
 import wave
-import hashlib
 import random
+import hashlib
+
 from datetime import datetime, timezone
 
 import numpy as np
@@ -66,7 +67,7 @@ STORIES = {
         {
             "title": "The WiFi Suddenly Disappeared",
             "type": "comedy",
-            "si": "ඔහු වීඩියෝ එකක් බලමින් සිටියා. එකපාරටම WiFi නැති වුණා. ඔහු රවුටරය ළඟට දිව්වා. රවුටරය නැවත පණ ගැන්වූවත් අන්තර්ජාලය ආවේ නැහැ. අන්තිමේදී ඔහු තමන්ගේම දත්ත ඉවර කරගෙන තිබුණා!",
+            "si": "ඔහු වීඩියෝ එකක් බලමින් සිටියා. එකපාරටම WiFi නැති වුණා. ඔහු රවුටරය ළඟට දිව්වා. රවුටරය නැවත පණ ගැන්වූවත් අන්තර්ජාලය ආවේ නැහැ. අන්තිමේදී ඔහුගේ දත්ත ඉවර වෙලා තිබුණා!",
             "en": "He was watching a video when the WiFi suddenly disappeared. He rushed to the router and restarted it. But the internet still did not work. Then he realized he had used all his mobile data.",
             "captions": [
                 "WATCHING A VIDEO...",
@@ -224,22 +225,16 @@ STORIES = {
 
 
 # ==========================================
-# SELECT A DIFFERENT STORY EACH DAY
+# DAILY STORY SELECTION
 # ==========================================
 
 def choose_story():
 
-    date = datetime.now(
+    date_number = datetime.now(
         timezone.utc
-    ).strftime("%Y-%m-%d")
+    ).date().toordinal()
 
-    key = f"{date}-{SLOT}"
-
-    digest = hashlib.sha256(
-        key.encode()
-    ).hexdigest()
-
-    index = int(digest[:8], 16) % len(STORIES[SLOT])
+    index = date_number % len(STORIES[SLOT])
 
     story = STORIES[SLOT][index]
 
@@ -269,12 +264,10 @@ def get_font(size):
 
 
 # ==========================================
-# DRAW STICKMAN FRAME
+# STICKMAN FRAME
 # ==========================================
 
 def draw_frame(t, story, seed):
-
-    rng = random.Random(seed)
 
     is_horror = story["type"] == "horror"
 
@@ -295,7 +288,6 @@ def draw_frame(t, story, seed):
 
     draw = ImageDraw.Draw(img)
 
-    # Background stars
     for i in range(35):
 
         x = (i * 83) % WIDTH
@@ -306,16 +298,13 @@ def draw_frame(t, story, seed):
             fill=(190, 190, 210)
         )
 
-    # Ground
     draw.rectangle(
         (0, 900, WIDTH, HEIGHT),
         fill=ground
     )
 
-    # Background object
     if is_horror:
 
-        # Haunted house
         draw.rectangle(
             (430, 570, 670, 900),
             fill=object_color
@@ -343,7 +332,6 @@ def draw_frame(t, story, seed):
 
     else:
 
-        # Comedy phone / room
         draw.rectangle(
             (480, 590, 650, 880),
             fill=object_color
@@ -359,7 +347,6 @@ def draw_frame(t, story, seed):
             fill=(255, 255, 255)
         )
 
-    # Stickman
     progress = min(t / DURATION, 1)
 
     x = int(150 + progress * 300)
@@ -367,21 +354,18 @@ def draw_frame(t, story, seed):
 
     swing = math.sin(t * 5) * 24
 
-    # Head
     draw.ellipse(
         (x - 35, y - 160, x + 35, y - 90),
         outline="white",
         width=8
     )
 
-    # Body
     draw.line(
         (x, y - 90, x, y + 25),
         fill="white",
         width=9
     )
 
-    # Arms
     draw.line(
         (x, y - 60, x - 55, y - 15 + swing),
         fill="white",
@@ -394,7 +378,6 @@ def draw_frame(t, story, seed):
         width=8
     )
 
-    # Legs
     draw.line(
         (x, y + 25, x - 45 + swing, y + 115),
         fill="white",
@@ -407,7 +390,6 @@ def draw_frame(t, story, seed):
         width=9
     )
 
-    # Caption changes every 4 seconds
     caption_index = min(
         int(t / 4),
         len(story["captions"]) - 1
@@ -442,7 +424,7 @@ def draw_frame(t, story, seed):
 
 
 # ==========================================
-# GENERATE VIDEO
+# VIDEO GENERATION
 # ==========================================
 
 def generate_video(story, seed):
@@ -502,6 +484,8 @@ async def generate_voice(story):
 
             await communicate.save("voice.mp3")
 
+            print("Sinhala voice generated!")
+
             return
 
         except Exception as error:
@@ -518,11 +502,11 @@ async def generate_voice(story):
 
     await communicate.save("voice.mp3")
 
-    print("English female voice generated!")
+    print("English voice generated!")
 
 
 # ==========================================
-# BACKGROUND MUSIC AND SOUND EFFECTS
+# BACKGROUND MUSIC + SOUND EFFECTS
 # ==========================================
 
 def generate_music(story, seed):
@@ -532,7 +516,6 @@ def generate_music(story, seed):
     rng = random.Random(seed)
 
     sample_rate = 44100
-
     total_samples = sample_rate * DURATION
 
     t = np.arange(total_samples) / sample_rate
@@ -541,7 +524,6 @@ def generate_music(story, seed):
 
     if story["type"] == "horror":
 
-        # Deep horror drone
         music += 0.10 * np.sin(
             2 * np.pi * 55 * t
         )
@@ -559,7 +541,6 @@ def generate_music(story, seed):
             + 0.35 * np.sin(2 * np.pi * 0.12 * t)
         )
 
-        # Footsteps
         for second in [2, 4, 6, 8, 11, 14, 17]:
 
             start = int(second * sample_rate)
@@ -574,19 +555,16 @@ def generate_music(story, seed):
                 * np.exp(-12 * x)
             )
 
-        # Suspense rise
         start = 15 * sample_rate
 
         x = np.arange(total_samples - start) / sample_rate
 
         music[start:] += (
-            0.07
-            * np.sin(2 * np.pi * 140 * x)
+            0.07 * np.sin(2 * np.pi * 140 * x)
         )
 
     else:
 
-        # Light comedy background
         music += 0.07 * np.sin(
             2 * np.pi * 220 * t
         )
@@ -599,7 +577,6 @@ def generate_music(story, seed):
             2 * np.pi * 440 * t
         )
 
-        # Cartoon boing effects
         for second in [3, 7, 11, 15]:
 
             start = int(second * sample_rate)
@@ -618,20 +595,17 @@ def generate_music(story, seed):
 
             music[start:end] += boing
 
-    # Small random variations
     music += rng.uniform(
         -0.002,
         0.002,
         total_samples
     )
 
-    # Fade in and fade out
     fade = sample_rate * 2
 
     envelope = np.ones(total_samples)
 
     envelope[:fade] = np.linspace(0, 1, fade)
-
     envelope[-fade:] = np.linspace(1, 0, fade)
 
     music *= envelope
@@ -655,16 +629,16 @@ def generate_music(story, seed):
             audio_data.tobytes()
         )
 
-    print("Music and sound effects generated!")
+    print("Music generated!")
 
 
 # ==========================================
-# MIX AUDIO AND VIDEO
+# MIX VIDEO AND AUDIO
 # ==========================================
 
 def combine_audio_video():
 
-    print("Combining voice, music and video...")
+    print("Combining video and audio...")
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
 
@@ -763,24 +737,20 @@ def upload_to_youtube(story):
         else "Horror"
     )
 
-    title = (
-        f"{story['title']} #Shorts #Stickman"
-    )
-
-    description = (
-        f"{story['title']}\n\n"
-        f"Watch this {category} Stickman story!\n\n"
-        "#Shorts #Stickman #Animation "
-        "#Comedy #Horror"
-    )
-
     body = {
 
         "snippet": {
 
-            "title": title[:100],
+            "title": (
+                f"{story['title']} #Shorts #Stickman"
+            ),
 
-            "description": description,
+            "description": (
+                f"{story['title']}\n\n"
+                f"Watch this {category} Stickman story!\n\n"
+                "#Shorts #Stickman #Animation "
+                "#Comedy #Horror"
+            ),
 
             "tags": [
                 "Shorts",
@@ -795,7 +765,7 @@ def upload_to_youtube(story):
 
         "status": {
 
-            "privacyStatus": "public",
+            "privacyStatus": "private",
 
             "selfDeclaredMadeForKids": False
         }
