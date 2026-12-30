@@ -169,7 +169,7 @@ def upload_to_youtube():
             "categoryId": "24"
         },
         "status": {
-            "privacyStatus": "private",
+            "privacyStatus": "public",
             "selfDeclaredMadeForKids": False
         }
     }
